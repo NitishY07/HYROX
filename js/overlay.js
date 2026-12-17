@@ -499,6 +499,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function applyStateUpdate(incomingPayload) {
     if (!incomingPayload || Object.keys(incomingPayload).length === 0) return;
+
+    // Ignore out-of-order / stale payloads so toggles never revert and flicker
+    if (incomingPayload.timestamp && lastStateTimestamp && incomingPayload.timestamp < lastStateTimestamp) {
+      return;
+    }
+    if (incomingPayload.timestamp) {
+      lastStateTimestamp = incomingPayload.timestamp;
+    }
     
     const prevPosition = state.position || 'pos-bottom-grid';
     const prevTheme = state.theme || 'theme-starting-list';
@@ -561,8 +569,9 @@ document.addEventListener('DOMContentLoaded', () => {
       };
 
       sseSource.onerror = () => {
-        // Fallback to HTTP polling if SSE connection fails
+        // Fallback to HTTP polling if SSE connection fails or is buffered
         if (sseSource) sseSource.close();
+        pollNetworkState();
         setTimeout(connectSSE, 5000);
       };
     } catch (e) {
@@ -570,6 +579,9 @@ document.addEventListener('DOMContentLoaded', () => {
       setInterval(pollNetworkState, 1000);
     }
   }
+
+  // Lightweight backup poll in case cloud proxy buffers SSE
+  setInterval(pollNetworkState, 3000);
 
   // 3. Fallback HTTP Polling
   async function pollNetworkState() {

@@ -150,13 +150,21 @@ const server = http.createServer((req, res) => {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache, no-transform',
       'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
       'Access-Control-Allow-Origin': '*'
     });
 
     res.write(`data: ${JSON.stringify(currentGfxState)}\n\n`);
     sseClients.add(res);
 
+    const keepAliveTimer = setInterval(() => {
+      try {
+        res.write(': keepalive\n\n');
+      } catch (e) {}
+    }, 15000);
+
     req.on('close', () => {
+      clearInterval(keepAliveTimer);
       sseClients.delete(res);
     });
     return;
