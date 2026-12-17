@@ -79,19 +79,17 @@ document.addEventListener('DOMContentLoaded', () => {
     return { num: '', name: splitStr.toUpperCase() };
   }
 
-  // Replace every 0 with Ø (external-stroke Oslash glyph in BrutalType)
+  // Format numbers with zero-padded digits (rendered via BrutalTypeNumbers internal-slash 0)
   function formatOslash(val) {
     if (val === null || val === undefined) return '';
-    return String(val).replace(/0/g, 'Ø');
+    return String(val);
   }
 
-  // Format numbers with zero-padded Ø (external diagonal stroke)
-  // Result: Ø1, Ø2 … Ø9 | 1Ø, 11, 12
+  // Format numbers with zero-padded digits: 01, 02 … 09 | 10, 11, 12
   function formatSlashedNum(numStr) {
     if (!numStr && numStr !== 0) return '';
     const str = String(numStr).trim();
-    const padded = str.length === 1 ? '0' + str : str;
-    return formatOslash(padded);
+    return str.length === 1 ? '0' + str : str;
   }
 
   function render() {
@@ -334,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
               const formattedRightText = showTimeCol ? formatOslash(rightColText) : rightColText;
               const timeColHtml = (showTimeCol && formattedRightText) ? `
                 <div class="gfx-time-col" style="display:flex !important; align-items:center; justify-content:center; background:#e8e8e8; border-left:2px solid #ccc; padding:0 8px;">
-                  <span class="gfx-time-val" style="font-family: 'BrutalType', 'Brutel', sans-serif; font-weight:900; font-size:16px; color:#111; letter-spacing:0.5px;">${escapeHtml(formattedRightText)}</span>
+                  <span class="gfx-time-val" style="font-family: 'BrutalTypeNumbers', 'BrutalType', sans-serif; font-weight:900; font-size:16px; color:#111; letter-spacing:0.5px;">${escapeHtml(formattedRightText)}</span>
                 </div>
               ` : '';
 
