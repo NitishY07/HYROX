@@ -24,6 +24,31 @@ const REAL_ATHLETE_PAIRS_DEFAULT = [
  */
 document.addEventListener('DOMContentLoaded', () => {
   const channel = new BroadcastChannel('mika_gfx_channel');
+  const tabId = Math.random().toString(36).slice(2);
+
+  // Keep multiple open control panel tabs in sync so they don't overwrite each other's toggles
+  channel.onmessage = (event) => {
+    const msg = event.data;
+    if (!msg || msg.type !== 'GFX_UPDATE' || !msg.senderTabId || msg.senderTabId === tabId || !msg.payload) return;
+    const p = msg.payload;
+    if (p.visibleElements) {
+      state.visibleElements = { ...state.visibleElements, ...p.visibleElements };
+      if (toggleGridGfx) toggleGridGfx.checked = !!state.visibleElements.leaderboard && state.position === 'pos-bottom-grid';
+      if (toggleLeaderboard) toggleLeaderboard.checked = !!state.visibleElements.leaderboard && state.position !== 'pos-bottom-grid';
+      if (toggleRaceClock) toggleRaceClock.checked = state.visibleElements.raceClock !== false;
+      if (toggleBanner) toggleBanner.checked = !!state.visibleElements.banner;
+      if (toggleLowerThird) toggleLowerThird.checked = !!state.visibleElements.lowerThird;
+      if (toggleTicker) toggleTicker.checked = !!state.visibleElements.ticker;
+      if (toggleTimer) toggleTimer.checked = state.visibleElements.showTimer !== false;
+      if (toggleClubs) toggleClubs.checked = state.visibleElements.showClubs !== false;
+    }
+    if (p.theme) { state.theme = p.theme; if (themeSelect) themeSelect.value = p.theme; }
+    if (p.position) { state.position = p.position; if (posSelect) posSelect.value = p.position; }
+    if (p.gridMode) { state.gridMode = p.gridMode; if (gridModeSelect) gridModeSelect.value = p.gridMode; }
+    if (p.displayContent) { state.displayContent = p.displayContent; if (displayContentSelect) displayContentSelect.value = p.displayContent; }
+    if (p.nameFormat) { state.nameFormat = p.nameFormat; if (nameFormatSelect) nameFormatSelect.value = p.nameFormat; }
+    if (p.raceClockPosition) { state.raceClockPosition = p.raceClockPosition; if (raceClockPosSelect) raceClockPosSelect.value = p.raceClockPosition; }
+  };
   
   // Core Engines
   const api = new MikaTimingAPI();
@@ -144,6 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     channel.postMessage({
       type: 'GFX_UPDATE',
+      senderTabId: tabId,
       payload: payload
     });
 
@@ -289,7 +315,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (livePollInterval) clearInterval(livePollInterval);
     if (liveClockInterval) clearInterval(liveClockInterval);
     
-    // Live 1-second continuous clock ticker linked strictly to API start timestamp
+    // Live 1-second continuous clock ticker linked strictly to API start timestamp (UI readout only; overlay ticks from startTimeMs)
     liveClockInterval = setInterval(() => {
       if (state.mode === 'live' && state.isRaceStarted && liveRaceStartMs) {
         const elapsedSec = Math.max(0, Math.floor((Date.now() - liveRaceStartMs) / 1000));
@@ -298,11 +324,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const hrs = Math.floor(elapsedSec / 3600);
         state.raceClockTime = hrs > 0 ? `${String(hrs).padStart(2, '0')}:${mins}:${secs}` : `00:${mins}:${secs}`;
         if (panelClockTime) panelClockTime.innerText = state.raceClockTime;
-        syncState();
       } else if (state.mode === 'live' && state.isRaceStarted && !liveRaceStartMs) {
-        // Finished race: keep syncing the frozen winning time to the overlay
         if (panelClockTime) panelClockTime.innerText = state.raceClockTime;
-        syncState();
       } else if (!state.isRaceStarted) {
         if (panelClockTime && panelClockTime.innerText !== '00:00:00' && state.raceClockTime === '00:00:00') {
           panelClockTime.innerText = '00:00:00';
